@@ -24,6 +24,36 @@
       </button>
     </section>
 
+    <section class="mb-4 rounded-2xl bg-white p-5 shadow">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h2 class="font-bold">Area panitia</h2>
+          <p class="text-sm text-slate-600">Masuk untuk memilih leader atau mengelola daftar peserta.</p>
+        </div>
+        <button id="showStaffLogin" type="button" class="rounded-lg bg-slate-800 px-4 py-2 font-bold text-white">
+          Login panitia
+        </button>
+      </div>
+      <form id="staffLoginForm" class="mt-4 hidden space-y-3">
+        <div>
+          <label for="staffRole" class="mb-1 block text-sm font-semibold">Peran</label>
+          <select id="staffRole" class="w-full rounded-lg border border-slate-300 p-3">
+            <option value="panitia">Panitia</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div>
+          <label for="staffPassword" class="mb-1 block text-sm font-semibold">Password</label>
+          <input id="staffPassword" type="password" required autocomplete="current-password"
+            class="w-full rounded-lg border border-slate-300 p-3" placeholder="Password panitia/admin">
+        </div>
+        <button type="submit" class="w-full rounded-lg bg-blue-600 p-3 font-bold text-white">
+          Masuk ke radar
+        </button>
+        <p id="staffLoginStatus" class="text-sm text-red-700" role="status"></p>
+      </form>
+    </section>
+
     <section class="rounded-2xl bg-white p-5 shadow">
       <form id="participantForm" class="space-y-3">
         <div>
@@ -72,11 +102,18 @@
     );
     const app = firebaseConfigured ? initializeApp(firebaseConfig) : null;
     const database = firebaseConfigured ? getDatabase(app) : null;
+    // Ganti kedua nilai ini. Password yang ditanam di halaman dapat dilihat dari source web.
+    const STAFF_PASSWORDS = {
+      panitia: "GANTI_PASSWORD_PANITIA",
+      admin: "GANTI_PASSWORD_ADMIN"
+    };
     const form = document.getElementById("participantForm");
     const nameInput = document.getElementById("fullName");
     const shareButton = document.getElementById("shareLocationButton");
     const trackingPanel = document.getElementById("trackingPanel");
     const statusElement = document.getElementById("status");
+    const staffLoginForm = document.getElementById("staffLoginForm");
+    const staffLoginStatus = document.getElementById("staffLoginStatus");
     let participantId = sessionStorage.getItem("touringParticipantId");
     let qrDataUrl = null;
 
@@ -111,6 +148,32 @@
       link.href = qrDataUrl;
       link.download = "qr-akses-touring.png";
       link.click();
+    });
+
+    document.getElementById("showStaffLogin").addEventListener("click", () => {
+      staffLoginForm.classList.toggle("hidden");
+      if (!staffLoginForm.classList.contains("hidden")) {
+        document.getElementById("staffPassword").focus();
+      }
+    });
+
+    staffLoginForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const role = document.getElementById("staffRole").value;
+      const password = document.getElementById("staffPassword").value;
+      const expectedPassword = STAFF_PASSWORDS[role];
+
+      if (expectedPassword.startsWith("GANTI_")) {
+        staffLoginStatus.textContent = `Atur password ${role} di STAFF_PASSWORDS pada index.html terlebih dahulu.`;
+        return;
+      }
+      if (password !== expectedPassword) {
+        staffLoginStatus.textContent = "Password tidak cocok.";
+        return;
+      }
+
+      sessionStorage.setItem("touringRole", role);
+      window.location.assign("radar.html");
     });
 
     if (!firebaseConfigured) {
@@ -175,6 +238,7 @@
           last_updated: Date.now(),
           sharing: true
         });
+        sessionStorage.setItem("touringRole", "participant");
         window.location.assign(`radar.html?participantId=${encodeURIComponent(participantId)}`);
       } catch (error) {
         console.error(error);
